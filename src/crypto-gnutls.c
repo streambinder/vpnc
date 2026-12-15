@@ -153,15 +153,24 @@ static int verify_issuer(gnutls_x509_crt_t crt,
 		return 1;
 	}
 
-	if (output & GNUTLS_CERT_INVALID) {
-		if (output & GNUTLS_CERT_SIGNER_NOT_FOUND) {
-			crypto_error_set(error, 1, 0, "certificate signer not found");
-			return 1;
-		}
-		if (output & GNUTLS_CERT_SIGNER_NOT_CA) {
-			crypto_error_set(error, 1, 0, "certificate signer not a CA");
-			return 1;
-		}
+	/*
+	 * Reject every verification failure. GnuTLS reports the failure
+	 * as a bitmask: accept only a clean result, or one whose only
+	 * complaint is a weak signature algorithm. SHA-1 chains are
+	 * still used by legacy gateways (and by the shipped test
+	 * fixtures), and the OpenSSL backend accepts them as well, so
+	 * that bit alone must not reject an otherwise trusted chain.
+	 * Any other bit (unknown issuer, bad signature, revoked,
+	 * expired, and so on) rejects the certificate.
+	 */
+	if (output != 0 &&
+	    output != (GNUTLS_CERT_INVALID |
+		       GNUTLS_CERT_INSECURE_ALGORITHM) &&
+	    output != GNUTLS_CERT_INSECURE_ALGORITHM) {
+		crypto_error_set(error, 1, 0,
+				 "certificate verification failed (status 0x%04x)",
+				 output);
+		return 1;
 	}
 
 	if (gnutls_x509_crt_get_activation_time(crt) > now) {
@@ -192,11 +201,24 @@ static int verify_last(gnutls_x509_crt_t crt,
 		return 1;
 	}
 
-	if (output & GNUTLS_CERT_INVALID) {
-		if (output & GNUTLS_CERT_SIGNER_NOT_CA) {
-			crypto_error_set(error, 1, 0, "certificate signer not a CA");
-			return 1;
-		}
+	/*
+	 * Reject every verification failure. GnuTLS reports the failure
+	 * as a bitmask: accept only a clean result, or one whose only
+	 * complaint is a weak signature algorithm. SHA-1 chains are
+	 * still used by legacy gateways (and by the shipped test
+	 * fixtures), and the OpenSSL backend accepts them as well, so
+	 * that bit alone must not reject an otherwise trusted chain.
+	 * Any other bit (unknown issuer, bad signature, revoked,
+	 * expired, and so on) rejects the certificate.
+	 */
+	if (output != 0 &&
+	    output != (GNUTLS_CERT_INVALID |
+		       GNUTLS_CERT_INSECURE_ALGORITHM) &&
+	    output != GNUTLS_CERT_INSECURE_ALGORITHM) {
+		crypto_error_set(error, 1, 0,
+				 "certificate verification failed (status 0x%04x)",
+				 output);
+		return 1;
 	}
 
 	if (gnutls_x509_crt_get_activation_time(crt) > now) {
