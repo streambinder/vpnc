@@ -72,8 +72,8 @@ int main(int argc, char *argv[])
 	size_t size = 0, sig_len, dec_len;
 	unsigned char *sig_data, *dec_data;
 
-	if (argc < 6) {
-		fprintf(stderr, "Need at least 5 arguments: <sig> <dec> <ca> <cert1> <server>\n");
+	if (argc < 5) {
+		fprintf(stderr, "Need at least 4 arguments: <sig> <dec> <ca> <cert1> [<cert2> ... <server>]\n");
 		return 1;
 	}
 
